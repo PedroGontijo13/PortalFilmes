@@ -211,13 +211,13 @@
     stroke-linejoin: round;
   }
 
-  .rail-arrow:hover:not(:disabled) {
+  .rail-arrow:hover:not([aria-disabled="true"]) {
     border-color: #ffc83d;
     background: #ffc83d;
     color: #17151f;
   }
 
-  .rail-arrow:disabled {
+  .rail-arrow[aria-disabled="true"] {
     cursor: default;
     opacity: 0.3;
   }
@@ -359,7 +359,7 @@
 
   .trailer {
     width: min(100% - 2rem, 60rem);
-    padding: 0.75rem;
+    padding: 0;
     border: 0;
     border-radius: 0.75rem;
     background: #0b0918;
@@ -381,6 +381,10 @@
       opacity: 0;
       transform: scale(0.94);
     }
+  }
+
+  .trailer__body {
+    padding: 0.75rem;
   }
 
   .trailer__frame {
@@ -443,5 +447,10 @@
   [data-lit="armed"] .rail-item {
     opacity: 1;
     transform: none;
+  }
+
+  /* Nothing rotates in this mode, so there is no countdown to show. */
+  .poster-case__progress {
+    display: none;
   }
 }

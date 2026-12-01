@@ -54,7 +54,8 @@ export default function Rail({ title, children }: { title: string; children: Rea
   const scroll = (direction: 1 | -1) => {
     const list = track.current;
     if (!list) return;
-    list.scrollBy({ left: direction * list.clientWidth * 0.85, behavior: "smooth" });
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.scrollBy({ left: direction * list.clientWidth * 0.85, behavior: reduced ? "auto" : "smooth" });
   };
 
   return (
@@ -64,10 +65,10 @@ export default function Rail({ title, children }: { title: string; children: Rea
           {title}
         </h2>
         <div className="hidden gap-2 sm:flex">
-          <button type="button" className="rail-arrow" onClick={() => scroll(-1)} disabled={edges.start} aria-label={`Voltar em ${title}`}>
+          <button type="button" className="rail-arrow" onClick={() => !edges.start && scroll(-1)} aria-disabled={edges.start} aria-label={`Voltar em ${title}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           </button>
-          <button type="button" className="rail-arrow" onClick={() => scroll(1)} disabled={edges.end} aria-label={`Avançar em ${title}`}>
+          <button type="button" className="rail-arrow" onClick={() => !edges.end && scroll(1)} aria-disabled={edges.end} aria-label={`Avançar em ${title}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
           </button>
         </div>
