@@ -63,8 +63,14 @@ export const getUpcoming = () => list("/movie/upcoming");
 
 /** Genre id -> name in Portuguese. Changes almost never, so it is cached for a day. */
 export async function getGenreNames(): Promise<Record<number, string>> {
-  const data = await tmdb<{ genres: { id: number; name: string }[] }>("/genre/movie/list", {}, 24 * HOUR);
-  return Object.fromEntries(data.genres.map((genre) => [genre.id, genre.name]));
+  // Genres are a small label on the cards; a failure here must not take a page down.
+  try {
+    const data = await tmdb<{ genres?: { id: number; name: string }[] }>("/genre/movie/list", {}, 24 * HOUR);
+    return Object.fromEntries((data.genres ?? []).map((genre) => [genre.id, genre.name]));
+  } catch (error) {
+    console.error("Genre list request failed:", error);
+    return {};
+  }
 }
 
 export async function searchMovies(query: string) {

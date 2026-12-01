@@ -8,6 +8,8 @@ import { useEffect, type ComponentProps, type MouseEvent } from "react";
 // the old page and the new one.
 let settle: (() => void) | null = null;
 
+const WAIT_LIMIT = 350;
+
 /** Mounted once in the layout: tells a running transition that the new page is in. */
 export function TransitionSettler() {
   const pathname = usePathname();
@@ -42,6 +44,12 @@ export default function TransitionLink({ travel = "[data-travel]", onClick, href
     if (!traveller) return;
 
     event.preventDefault();
+
+    // A movie page already has a poster with this name; two elements sharing
+    // it would cancel the transition, so the page's own poster gives it up.
+    document.querySelectorAll<HTMLElement>(".detail-poster").forEach((poster) => {
+      poster.style.viewTransitionName = "none";
+    });
     traveller.style.viewTransitionName = "poster-hero";
 
     const transition = document.startViewTransition(
@@ -49,13 +57,23 @@ export default function TransitionLink({ travel = "[data-travel]", onClick, href
         new Promise<void>((resolve) => {
           settle = resolve;
           router.push(String(href));
-          // Never hold the page for a slow response.
-          window.setTimeout(resolve, 1200);
+          // Rendering is paused while this waits. Pages already prefetched
+          // arrive at once; for a slow one, give up the animation quickly
+          // instead of freezing the screen.
+          window.setTimeout(() => {
+            if (settle === resolve) {
+              settle = null;
+              transition.skipTransition();
+              resolve();
+            }
+          }, WAIT_LIMIT);
         })
     );
-    transition.finished.finally(() => {
-      traveller.style.viewTransitionName = "";
-    });
+    transition.finished
+      .catch(() => {})
+      .finally(() => {
+        traveller.style.viewTransitionName = "";
+      });
   };
 
   return <Link href={href} onClick={handleClick} {...rest} />;

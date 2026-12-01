@@ -36,9 +36,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function MoviePage({ params }: Props) {
-  const movie = await load(params);
+  const [movie, genreNames] = await Promise.all([load(params), getGenreNames()]);
   if (!movie) notFound();
-  const genreNames = await getGenreNames();
 
   const backdrop = image(movie.backdrop_path, "w1280");
   const directors = movie.credits?.crew.filter((person) => person.job === "Director") ?? [];

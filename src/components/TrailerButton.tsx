@@ -5,11 +5,14 @@ import { useRef, useState } from "react";
 /** Plays the trailer in a dialog on the page instead of sending the visitor away. */
 export default function TrailerButton({ videoKey, title }: { videoKey: string; title: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
   const show = () => {
     setOpen(true);
     dialog.current?.showModal();
+    // Enter or Space right after opening closes the player, not a link.
+    close.current?.focus();
   };
 
   return (
@@ -27,10 +30,12 @@ export default function TrailerButton({ videoKey, title }: { videoKey: string; t
         aria-label={`Trailer de ${title}`}
         onClose={() => setOpen(false)}
         onClick={(event) => {
-          // A click on the backdrop (the dialog itself, not its content) closes it.
+          // Only the backdrop is the dialog element itself: its content is
+          // wrapped in .trailer__body, which fills the whole box.
           if (event.target === event.currentTarget) dialog.current?.close();
         }}
       >
+        <div className="trailer__body">
         <div className="trailer__frame">
           {open && (
             <iframe
@@ -50,10 +55,11 @@ export default function TrailerButton({ videoKey, title }: { videoKey: string; t
           >
             Abrir no YouTube
           </a>
-          <button type="submit" className="btn btn-bulb" autoFocus>
+          <button ref={close} type="submit" className="btn btn-bulb">
             Fechar trailer
           </button>
         </form>
+        </div>
       </dialog>
     </>
   );
