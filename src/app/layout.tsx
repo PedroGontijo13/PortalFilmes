@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Albert_Sans, Big_Shoulders } from "next/font/google";
 import Header from "@/components/Header";
+import { TransitionSettler } from "@/components/TransitionLink";
 import "./globals.css";
 
 const marquee = Big_Shoulders({
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-BR" className={`${marquee.variable} ${body.variable}`}>
       <body className="flex min-h-screen flex-col">
+        <TransitionSettler />
         <Header />
         <main className="mx-auto w-full max-w-6xl flex-1 px-5 pb-16 sm:px-8">{children}</main>
         <footer className="mx-auto w-full max-w-6xl px-5 pb-10 sm:px-8">

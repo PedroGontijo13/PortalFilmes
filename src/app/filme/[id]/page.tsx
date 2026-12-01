@@ -3,10 +3,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Poster } from "@/components/PosterCard";
 import PosterRail from "@/components/PosterRail";
+import Rail from "@/components/Rail";
+import TrailerButton from "@/components/TrailerButton";
 import ReviewForm from "@/components/ReviewForm";
 import WatchlistButton from "@/components/WatchlistButton";
 import { count, longDate, runtime, score, year } from "@/lib/format";
-import { getMovie, image, type Provider } from "@/lib/tmdb";
+import { toCard } from "@/lib/cards";
+import { getGenreNames, getMovie, image, type Provider } from "@/lib/tmdb";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -35,10 +38,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function MoviePage({ params }: Props) {
   const movie = await load(params);
   if (!movie) notFound();
+  const genreNames = await getGenreNames();
 
   const backdrop = image(movie.backdrop_path, "w1280");
   const directors = movie.credits?.crew.filter((person) => person.job === "Director") ?? [];
-  const cast = movie.credits?.cast.slice(0, 8) ?? [];
+  const cast = movie.credits?.cast.slice(0, 14) ?? [];
   const trailer =
     movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer" && video.official) ??
     movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer");
@@ -67,11 +71,12 @@ export default async function MoviePage({ params }: Props) {
       )}
 
       <div className={`relative grid gap-8 md:grid-cols-[16rem_1fr] md:gap-10 ${backdrop ? "-mt-24 sm:-mt-32" : "pt-6"}`}>
-        <div className="w-40 sm:w-52 md:w-64">
+        {/* The poster clicked on the previous page lands here. */}
+        <div className="detail-poster w-40 sm:w-52 md:w-64" style={{ viewTransitionName: "poster-hero" }}>
           <Poster path={movie.poster_path} title={movie.title} size="w500" />
         </div>
 
-        <div className="md:pt-24">
+        <div className="detail-intro md:pt-24">
           <h1 className="font-marquee text-[clamp(2.5rem,7vw,4.5rem)] font-bold uppercase leading-[0.95] tracking-wide">
             {movie.title}
           </h1>
@@ -118,45 +123,35 @@ export default async function MoviePage({ params }: Props) {
                 year: year(movie.release_date),
               }}
             />
-            {trailer && (
-              <a
-                href={`https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-outline"
-              >
-                Ver trailer no YouTube
-              </a>
-            )}
+            {trailer && <TrailerButton videoKey={trailer.key} title={movie.title} />}
           </div>
         </div>
       </div>
 
       <div className="mt-14 space-y-14">
         {cast.length > 0 && (
-          <section aria-labelledby="cast-title">
-            <h2 id="cast-title" className="font-marquee text-3xl uppercase tracking-wide">
-              Elenco
-            </h2>
-            <ul className="mt-5 grid grid-cols-2 gap-x-5 gap-y-5 sm:grid-cols-4">
-              {cast.map((person) => {
-                const photo = image(person.profile_path, "w185");
-                return (
-                  <li key={`${person.id}-${person.character}`} className="flex items-center gap-3">
-                    {photo ? (
-                      <img src={photo} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-full bg-dusk object-cover" />
-                    ) : (
-                      <div className="h-16 w-16 shrink-0 rounded-full bg-dusk" />
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-semibold leading-snug">{person.name}</p>
-                      {person.character && <p className="text-sm text-haze">{person.character}</p>}
+          <Rail title="Elenco">
+            {cast.map((person, index) => {
+              const photo = image(person.profile_path, "w185");
+              return (
+                <li
+                  key={`${person.id}-${person.character}`}
+                  className="rail-item w-32 shrink-0 snap-start"
+                  style={{ "--i": Math.min(index, 9) } as React.CSSProperties}
+                >
+                  {photo ? (
+                    <img src={photo} alt="" loading="lazy" className="aspect-[2/3] w-full rounded-md bg-dusk object-cover" />
+                  ) : (
+                    <div className="flex aspect-[2/3] w-full items-center justify-center rounded-md bg-dusk font-marquee text-4xl text-haze" aria-hidden="true">
+                      {person.name.charAt(0)}
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+                  )}
+                  <p className="mt-2 font-semibold leading-snug">{person.name}</p>
+                  {person.character && <p className="text-sm leading-snug text-haze">{person.character}</p>}
+                </li>
+              );
+            })}
+          </Rail>
         )}
 
         <section aria-labelledby="watch-title">
@@ -197,7 +192,7 @@ export default async function MoviePage({ params }: Props) {
           </div>
         </section>
 
-        <PosterRail title="Quem viu também gostou" movies={movie.recommendations?.results.slice(0, 14) ?? []} />
+        <PosterRail title="Quem viu também gostou" movies={(movie.recommendations?.results.slice(0, 14) ?? []).map((item) => toCard(item, genreNames))} />
       </div>
     </article>
   );

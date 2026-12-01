@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PosterCard from "@/components/PosterCard";
-import { getPopular, searchMovies } from "@/lib/tmdb";
+import { toCard, type CardMovie } from "@/lib/cards";
+import { getGenreNames, getPopular, searchMovies } from "@/lib/tmdb";
 
 type Props = { searchParams: Promise<{ q?: string | string[] }> };
 
@@ -16,8 +17,10 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 
 export default async function SearchPage({ searchParams }: Props) {
   const query = await readQuery(searchParams);
-  const results = query ? await searchMovies(query) : [];
-  const suggestions = results.length === 0 ? (await getPopular()).slice(0, 12) : [];
+  const [found, genres] = await Promise.all([query ? searchMovies(query) : [], getGenreNames()]);
+  const results = found.map((movie) => toCard(movie, genres));
+  const suggestions =
+    results.length === 0 ? (await getPopular()).slice(0, 12).map((movie) => toCard(movie, genres)) : [];
 
   return (
     <div className="pt-6">
@@ -46,9 +49,9 @@ export default async function SearchPage({ searchParams }: Props) {
   );
 }
 
-function Grid({ movies }: { movies: Parameters<typeof PosterCard>[0]["movie"][] }) {
+function Grid({ movies }: { movies: CardMovie[] }) {
   return (
-    <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+    <ul className="poster-grid mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
       {movies.map((movie) => (
         <li key={movie.id}>
           <PosterCard movie={movie} />

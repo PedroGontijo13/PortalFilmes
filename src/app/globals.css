@@ -54,7 +54,7 @@
   }
 
   .rail {
-    @apply -mx-5 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:scroll-px-8 sm:px-8;
+    @apply -mx-5 flex snap-x scroll-px-5 gap-5 overflow-x-auto px-5 sm:-mx-8 sm:scroll-px-8 sm:px-8;
     scrollbar-width: thin;
     scrollbar-color: rgba(185, 180, 214, 0.5) transparent;
   }
@@ -65,5 +65,383 @@
   .bulbs::after {
     animation: none;
     opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Poster cards                                                        */
+/* ------------------------------------------------------------------ */
+
+@layer components {
+  .poster-stage {
+    perspective: 900px;
+  }
+
+  .poster-face {
+    position: relative;
+    border-radius: 0.375rem;
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--lift, 1));
+    transform-style: preserve-3d;
+    transition: transform 180ms ease-out, box-shadow 220ms ease-out;
+    box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.8);
+    will-change: transform;
+  }
+
+  /* The light that slides over a glossy poster. */
+  .poster-glare {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 244, 214, 0.5), transparent 55%);
+    mix-blend-mode: soft-light;
+    opacity: 0;
+    transition: opacity 220ms ease-out;
+    pointer-events: none;
+  }
+
+  /* A ticket stub: the score, or the opening date of a film still to come. */
+  .stub {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    padding: 0.2rem 0.75rem;
+    background: #ffc83d;
+    color: #17151f;
+    font-family: var(--font-marquee), Impact, sans-serif;
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    transform: translateZ(28px);
+    -webkit-mask:
+      radial-gradient(5px at 0 50%, #0000 96%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(5px at 100% 50%, #0000 96%, #000) 100% 0 / 51% 100% no-repeat;
+    mask:
+      radial-gradient(5px at 0 50%, #0000 96%, #000) 0 0 / 51% 100% no-repeat,
+      radial-gradient(5px at 100% 50%, #0000 96%, #000) 100% 0 / 51% 100% no-repeat;
+  }
+
+  .poster-info {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 2.5rem 0.75rem 0.7rem;
+    border-radius: 0 0 0.375rem 0.375rem;
+    background: linear-gradient(to top, rgba(11, 9, 24, 0.97) 35%, rgba(11, 9, 24, 0));
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.25;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 200ms ease-out, transform 200ms ease-out;
+    pointer-events: none;
+  }
+
+  @media (hover: hover) {
+    .poster-card a:hover .poster-face,
+    .poster-card a:focus-visible .poster-face {
+      --lift: 1.05;
+      box-shadow: 0 26px 40px -14px rgba(0, 0, 0, 0.9), 0 0 0 2px rgba(255, 200, 61, 0.85);
+    }
+
+    .poster-card a:hover .poster-glare {
+      opacity: 1;
+    }
+
+    .poster-card a:hover .poster-info,
+    .poster-card a:focus-visible .poster-info {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* Spotlight: while one poster is under the pointer, the rest of the row dims. */
+    .rail .poster-card,
+    .poster-grid .poster-card {
+      transition: opacity 240ms ease-out, filter 240ms ease-out;
+    }
+
+    .rail:has(.poster-card a:hover) .poster-card:not(:has(a:hover)),
+    .poster-grid:has(.poster-card a:hover) .poster-card:not(:has(a:hover)) {
+      opacity: 0.45;
+      filter: saturate(0.6);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Rails                                                             */
+  /* ---------------------------------------------------------------- */
+
+  .rail {
+    /* Room above and below so a lifted poster and its shadow are not clipped. */
+    padding-top: 1.25rem;
+    padding-bottom: 1.5rem;
+    --fade: 2.5rem;
+    -webkit-mask-image: linear-gradient(to right, #0000, #000 var(--fade-start, 0rem), #000 calc(100% - var(--fade-end, 0rem)), #0000);
+    mask-image: linear-gradient(to right, #0000, #000 var(--fade-start, 0rem), #000 calc(100% - var(--fade-end, 0rem)), #0000);
+  }
+
+  .rail[data-start="false"] {
+    --fade-start: var(--fade);
+  }
+
+  .rail[data-end="false"] {
+    --fade-end: var(--fade);
+  }
+
+  .rail-arrow {
+    display: inline-flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    border-radius: 999px;
+    color: #fff;
+    transition: background-color 150ms, border-color 150ms, opacity 150ms;
+  }
+
+  .rail-arrow svg {
+    height: 1.1rem;
+    width: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .rail-arrow:hover:not(:disabled) {
+    border-color: #ffc83d;
+    background: #ffc83d;
+    color: #17151f;
+  }
+
+  .rail-arrow:disabled {
+    cursor: default;
+    opacity: 0.3;
+  }
+
+  /* The lights of a strip come on one after the other, once. */
+  [data-lit="armed"] .rail-item {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  [data-lit="lit"] .rail-item {
+    animation: light-up 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+  }
+
+  @keyframes light-up {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+      filter: brightness(0.3);
+    }
+    60% {
+      filter: brightness(1.25);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Marquee and poster case                                           */
+  /* ---------------------------------------------------------------- */
+
+  .marquee-panel {
+    box-shadow: inset 0 0 60px rgba(255, 170, 60, 0.35);
+    animation: power-on 900ms steps(1) both;
+  }
+
+  /* A tube light catching: two stutters, then steady. */
+  @keyframes power-on {
+    0% { filter: brightness(0.35); }
+    12% { filter: brightness(1); }
+    20% { filter: brightness(0.5); }
+    34% { filter: brightness(1); }
+    42% { filter: brightness(0.7); }
+    50%, 100% { filter: brightness(1); }
+  }
+
+  /* The titles are set on the rails one line at a time. */
+  .marquee-row {
+    animation: set-line 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(450ms + var(--i, 0) * 110ms);
+  }
+
+  @keyframes set-line {
+    from {
+      opacity: 0;
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  .poster-case {
+    aspect-ratio: 16 / 9;
+    box-shadow: inset 0 0 0 2px rgba(255, 200, 61, 0.55);
+  }
+
+  @media (min-width: 1024px) {
+    .poster-case {
+      aspect-ratio: auto;
+      min-height: 100%;
+    }
+  }
+
+  .poster-case__image {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.06);
+    transition: opacity 600ms ease, transform 5s linear;
+  }
+
+  .poster-case__image.is-active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .poster-case__caption {
+    position: absolute;
+    inset: auto 0 0 0;
+    padding: 3rem 1rem 1.1rem;
+    background: linear-gradient(to top, rgba(11, 9, 24, 0.95), rgba(11, 9, 24, 0));
+    color: #fff;
+  }
+
+  /* A thin bar that fills while the case holds a poster, and stops when held. */
+  .poster-case__progress {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 3px;
+    background: #ffc83d;
+    transform-origin: left;
+    animation: hold 4500ms linear both;
+  }
+
+  .poster-case__progress[data-held="true"] {
+    animation: none;
+    transform: scaleX(0);
+  }
+
+  @keyframes hold {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Movie page                                                        */
+  /* ---------------------------------------------------------------- */
+
+  .detail-intro > * {
+    animation: rise 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .detail-intro > *:nth-child(1) { animation-delay: 80ms; }
+  .detail-intro > *:nth-child(2) { animation-delay: 140ms; }
+  .detail-intro > *:nth-child(3) { animation-delay: 200ms; }
+  .detail-intro > *:nth-child(4) { animation-delay: 260ms; }
+  .detail-intro > *:nth-child(n + 5) { animation-delay: 320ms; }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  .trailer {
+    width: min(100% - 2rem, 60rem);
+    padding: 0.75rem;
+    border: 0;
+    border-radius: 0.75rem;
+    background: #0b0918;
+    color: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 200, 61, 0.6), 0 40px 80px rgba(0, 0, 0, 0.7);
+  }
+
+  .trailer::backdrop {
+    background: rgba(11, 9, 24, 0.82);
+    backdrop-filter: blur(4px);
+  }
+
+  .trailer[open] {
+    animation: curtain 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @keyframes curtain {
+    from {
+      opacity: 0;
+      transform: scale(0.94);
+    }
+  }
+
+  .trailer__frame {
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 0.5rem;
+    background: #000;
+  }
+
+  .trailer__frame iframe {
+    height: 100%;
+    width: 100%;
+    border: 0;
+  }
+
+  .skeleton {
+    border-radius: 0.375rem;
+    background: linear-gradient(100deg, #211d40 30%, #2e2957 50%, #211d40 70%) 0 0 / 200% 100%;
+    animation: shimmer 1.3s linear infinite;
+  }
+
+  @keyframes shimmer {
+    to { background-position: -200% 0; }
+  }
+}
+
+/* The clicked poster travels to its place on the movie page. */
+::view-transition-group(poster-hero) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-face,
+  .poster-glare,
+  .poster-info,
+  .poster-case__image {
+    transition: none;
+  }
+
+  .poster-face {
+    transform: none;
+  }
+
+  .marquee-panel,
+  .marquee-row,
+  .detail-intro > *,
+  .trailer[open],
+  .skeleton,
+  .poster-case__progress,
+  [data-lit="lit"] .rail-item {
+    animation: none;
+  }
+
+  [data-lit="armed"] .rail-item {
+    opacity: 1;
+    transform: none;
   }
 }

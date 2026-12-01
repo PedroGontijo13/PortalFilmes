@@ -12,6 +12,8 @@ Nasceu como trabalho da disciplina de **Desenvolvimento de Interfaces Web** (HTM
 - Página do filme com sinopse, nota, classificação indicativa, direção, elenco, trailer e onde assistir (assinatura, aluguel e compra)
 - **Minha lista:** guarde filmes para ver depois (salva no navegador)
 - **Sua avaliação:** estrelas e comentário por filme (salvos no navegador)
+- Cards com inclinação 3D e reflexo no hover, trilhos com setas, letreiro com vitrine de pôster que acompanha o título em foco e trailer num player dentro da página
+- Transição em que o pôster clicado viaja até a ficha do filme (View Transitions API)
 - A chave do TMDB fica só no servidor; as respostas da API são guardadas em cache
 
 ## Stack

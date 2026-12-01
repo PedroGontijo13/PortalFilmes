@@ -27,7 +27,7 @@ export default function WatchlistPage() {
           <p className="mt-3 text-haze">
             {list.length} {list.length === 1 ? "filme guardado" : "filmes guardados"} neste navegador.
           </p>
-          <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <ul className="poster-grid mt-6 grid grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {list.map((movie) => (
               <li key={movie.id}>
                 <PosterCard movie={movie}>

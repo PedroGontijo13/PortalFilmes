@@ -12,6 +12,7 @@ export type MovieSummary = {
   release_date?: string;
   vote_average: number;
   vote_count: number;
+  genre_ids?: number[];
 };
 
 export type Person = { id: number; name: string; character?: string; job?: string; profile_path: string | null };
@@ -59,6 +60,12 @@ export const getNowPlaying = () => list("/movie/now_playing");
 export const getPopular = () => list("/movie/popular");
 export const getTopRated = () => list("/movie/top_rated");
 export const getUpcoming = () => list("/movie/upcoming");
+
+/** Genre id -> name in Portuguese. Changes almost never, so it is cached for a day. */
+export async function getGenreNames(): Promise<Record<number, string>> {
+  const data = await tmdb<{ genres: { id: number; name: string }[] }>("/genre/movie/list", {}, 24 * HOUR);
+  return Object.fromEntries(data.genres.map((genre) => [genre.id, genre.name]));
+}
 
 export async function searchMovies(query: string) {
   const data = await tmdb<Page>("/search/movie", { query, include_adult: "false" }, 10 * 60);
