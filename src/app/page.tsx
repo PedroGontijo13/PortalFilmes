@@ -1,6 +1,7 @@
 import Marquee from "@/components/Marquee";
 import PosterRail from "@/components/PosterRail";
-import { getNowPlaying, getPopular, getTopRated, getUpcoming, hasTmdbKey } from "@/lib/tmdb";
+import { toCard } from "@/lib/cards";
+import { getGenreNames, getNowPlaying, getPopular, getTopRated, getUpcoming, hasTmdbKey } from "@/lib/tmdb";
 
 export const revalidate = 3600;
 
@@ -18,25 +19,40 @@ export default async function Home() {
     );
   }
 
-  const [nowPlaying, popular, topRated, upcoming] = await Promise.all([
+  const [nowPlaying, popular, topRated, upcoming, genres] = await Promise.all([
     getNowPlaying(),
     getPopular(),
     getTopRated(),
     getUpcoming(),
+    getGenreNames(),
   ]);
 
   // Release dates are Brazilian, so "today" is the date in Brazil, not in UTC.
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const onMarquee = nowPlaying.slice(0, 5);
   const marqueeIds = new Set(onMarquee.map((movie) => movie.id));
+  const cards = (movies: typeof nowPlaying, upcomingRail = false) =>
+    movies.map((movie) => toCard(movie, genres, upcomingRail));
 
   return (
-    <div className="space-y-14 pt-2">
-      <Marquee movies={onMarquee} />
-      <PosterRail title="Também em cartaz" movies={nowPlaying.filter((movie) => !marqueeIds.has(movie.id))} />
-      <PosterRail title="Populares" movies={popular} />
-      <PosterRail title="Mais bem avaliados" movies={topRated} />
-      <PosterRail title="Em breve" movies={upcoming.filter((movie) => (movie.release_date ?? "") > today)} />
+    <div className="space-y-12 pt-2">
+      <Marquee
+        movies={onMarquee.map((movie) => ({
+          id: movie.id,
+          title: movie.title,
+          poster_path: movie.poster_path,
+          backdrop_path: movie.backdrop_path,
+          score: movie.vote_count > 0 ? movie.vote_average : null,
+          genres: toCard(movie, genres).genres,
+        }))}
+      />
+      <PosterRail title="Também em cartaz" movies={cards(nowPlaying.filter((movie) => !marqueeIds.has(movie.id)))} />
+      <PosterRail title="Populares" movies={cards(popular)} />
+      <PosterRail title="Mais bem avaliados" movies={cards(topRated)} />
+      <PosterRail
+        title="Em breve"
+        movies={cards(upcoming.filter((movie) => (movie.release_date ?? "") > today), true)}
+      />
     </div>
   );
 }

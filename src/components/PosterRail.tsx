@@ -1,22 +1,21 @@
 import PosterCard from "./PosterCard";
-import type { MovieSummary } from "@/lib/tmdb";
+import Rail from "./Rail";
+import type { CardMovie } from "@/lib/cards";
 
-export default function PosterRail({ title, movies }: { title: string; movies: MovieSummary[] }) {
+export default function PosterRail({ title, movies }: { title: string; movies: CardMovie[] }) {
   if (movies.length === 0) return null;
-  const id = `rail-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
 
   return (
-    <section aria-labelledby={id}>
-      <h2 id={id} className="font-marquee text-3xl uppercase tracking-wide">
-        {title}
-      </h2>
-      <ul className="rail mt-4">
-        {movies.map((movie) => (
-          <li key={movie.id} className="w-36 shrink-0 snap-start sm:w-44">
-            <PosterCard movie={movie} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Rail title={title}>
+      {movies.map((movie, index) => (
+        <li
+          key={movie.id}
+          className="rail-item w-40 shrink-0 snap-start sm:w-48"
+          style={{ "--i": Math.min(index, 9) } as React.CSSProperties}
+        >
+          <PosterCard movie={movie} />
+        </li>
+      ))}
+    </Rail>
   );
 }
