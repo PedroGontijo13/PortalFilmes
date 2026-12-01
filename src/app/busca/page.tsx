@@ -20,7 +20,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const [found, genres] = await Promise.all([query ? searchMovies(query) : [], getGenreNames()]);
   const results = found.map((movie) => toCard(movie, genres));
   const suggestions =
-    results.length === 0 ? (await getPopular()).slice(0, 12).map((movie) => toCard(movie, genres)) : [];
+    results.length === 0 ? (await getPopular()).slice(0, 10).map((movie) => toCard(movie, genres)) : [];
 
   return (
     <div className="pt-6">

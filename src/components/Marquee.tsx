@@ -22,25 +22,37 @@ const HOLD = 4500;
  */
 export default function Marquee({ movies }: { movies: MarqueeMovie[] }) {
   const [active, setActive] = useState(0);
-  const [held, setHeld] = useState(false);
+  // Hover and keyboard focus each hold the case on their own, so leaving with
+  // the mouse does not restart the rotation under a focused title.
+  const [hovering, setHovering] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const held = hovering || focused;
+  const rotates = movies.length > 1;
 
   useEffect(() => {
-    if (held || movies.length < 2) return;
+    if (held || !rotates) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setActive((index) => (index + 1) % movies.length), HOLD);
     return () => window.clearInterval(timer);
-  }, [held, movies.length]);
+  }, [held, rotates, movies.length]);
 
-  const current = movies[active];
+  if (movies.length === 0) return null;
+
+  // The list can get shorter when the page data refreshes.
+  const shown = Math.min(active, movies.length - 1);
+  const current = movies[shown];
 
   return (
     <section
       aria-labelledby="marquee-title"
       className="marquee rounded-xl bg-[#0B0918] p-2 shadow-[0_30px_80px_-20px_rgba(255,200,61,0.25)] sm:p-3"
-      onPointerEnter={() => setHeld(true)}
-      onPointerLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)}
-      onBlur={() => setHeld(false)}
+      onPointerEnter={() => setHovering(true)}
+      onPointerLeave={() => setHovering(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        // Focus moving between two titles is still focus inside the marquee.
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
     >
       <div className="bulbs" aria-hidden="true" />
 
@@ -62,11 +74,11 @@ export default function Marquee({ movies }: { movies: MarqueeMovie[] }) {
                   className="group flex items-baseline justify-between gap-4 py-2 sm:py-3"
                   onPointerEnter={() => setActive(index)}
                   onFocus={() => setActive(index)}
-                  aria-current={index === active ? "true" : undefined}
+                  aria-current={index === shown ? "true" : undefined}
                 >
                   <span
                     className={`truncate font-marquee text-[clamp(1.6rem,4.6vw,3.1rem)] font-bold uppercase leading-none tracking-wide transition-colors duration-300 ${
-                      index === active ? "text-ticket" : "group-hover:text-ticket"
+                      index === shown ? "text-ticket" : "group-hover:text-ticket"
                     }`}
                   >
                     {movie.title}
@@ -100,8 +112,8 @@ export default function Marquee({ movies }: { movies: MarqueeMovie[] }) {
                   src={backdrop ?? ""}
                   alt=""
                   loading={index === 0 ? "eager" : "lazy"}
-                  data-travel={index === active ? "" : undefined}
-                  className={`poster-case__image ${index === active ? "is-active" : ""}`}
+                  data-travel={index === shown ? "" : undefined}
+                  className={`poster-case__image ${index === shown ? "is-active" : ""}`}
                 />
               </picture>
             );
@@ -114,7 +126,7 @@ export default function Marquee({ movies }: { movies: MarqueeMovie[] }) {
               <span className="mt-1 block text-sm font-semibold text-white/90">{current.genres.join(" e ")}</span>
             )}
           </span>
-          <span className="poster-case__progress" key={`${active}-${held}`} data-held={held} />
+          {rotates && <span className="poster-case__progress" key={`${shown}-${held}`} data-held={held} />}
         </TransitionLink>
       </div>
 
