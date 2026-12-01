@@ -26,12 +26,14 @@ export type MovieDetails = MovieSummary & {
   videos?: { results: { key: string; site: string; type: string; official: boolean }[] };
   recommendations?: { results: MovieSummary[] };
   "watch/providers"?: {
-    results: Record<string, { link?: string; flatrate?: Provider[]; rent?: Provider[]; buy?: Provider[] }>;
+    results: Record<string, { link?: string; flatrate?: Provider[]; free?: Provider[]; ads?: Provider[]; rent?: Provider[]; buy?: Provider[] }>;
   };
   release_dates?: {
     results: { iso_3166_1: string; release_dates: { certification: string }[] }[];
   };
 };
+
+export const hasTmdbKey = () => Boolean(process.env.TMDB_API_KEY);
 
 export class TmdbError extends Error {
   constructor(message: string, public status?: number) {

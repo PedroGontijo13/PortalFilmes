@@ -29,8 +29,11 @@ export default function ReviewForm({ movieId, title }: { movieId: number; title:
           setMessage("Escolha de 1 a 5 estrelas para salvar.");
           return;
         }
-        save(stars, text);
-        setMessage("Avaliação salva neste navegador.");
+        setMessage(
+          save(stars, text)
+            ? "Avaliação salva neste navegador."
+            : "O navegador não deixou gravar. A avaliação vale só até você fechar a aba."
+        );
       }}
     >
       <fieldset>

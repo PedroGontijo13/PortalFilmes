@@ -19,21 +19,28 @@ const memory = new Map<string, string>();
 const listeners = new Set<() => void>();
 
 function read(key: string): string | null {
+  // Once a write had to fall back to memory, memory holds the latest value.
+  if (memory.has(key)) return memory.get(key) ?? null;
   try {
     return window.localStorage.getItem(key);
   } catch {
-    return memory.get(key) ?? null;
+    return null;
   }
 }
 
+/** Returns false when the value could only be kept in memory for this visit. */
 function write(key: string, value: unknown) {
   const raw = JSON.stringify(value);
+  let persisted = true;
   try {
     window.localStorage.setItem(key, raw);
+    memory.delete(key);
   } catch {
     memory.set(key, raw);
+    persisted = false;
   }
   listeners.forEach((listener) => listener());
+  return persisted;
 }
 
 function subscribe(listener: () => void) {
@@ -56,11 +63,22 @@ function parse<T>(raw: string | null, fallback: T, isValid: (value: unknown) => 
   }
 }
 
-const isSavedMovie = (value: unknown): value is SavedMovie =>
-  typeof value === "object" &&
-  value !== null &&
-  Number.isInteger((value as SavedMovie).id) &&
-  typeof (value as SavedMovie).title === "string";
+const isSavedMovie = (value: unknown): value is SavedMovie => {
+  if (typeof value !== "object" || value === null) return false;
+  const movie = value as SavedMovie;
+  return (
+    Number.isInteger(movie.id) &&
+    typeof movie.title === "string" &&
+    (movie.poster_path === null || typeof movie.poster_path === "string") &&
+    typeof movie.year === "string"
+  );
+};
+
+const isReview = (value: unknown): value is Review => {
+  if (typeof value !== "object" || value === null) return false;
+  const review = value as Review;
+  return Number.isInteger(review.stars) && review.stars >= 1 && review.stars <= 5 && typeof review.text === "string";
+};
 
 const isWatchlist = (value: unknown) => Array.isArray(value) && value.every(isSavedMovie);
 const isReviews = (value: unknown) => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -86,7 +104,8 @@ export function useWatchlist() {
     has: (id: number) => list.some((movie) => movie.id === id),
     add: (movie: SavedMovie) => {
       const latest = current();
-      if (!latest.some((item) => item.id === movie.id)) write(WATCHLIST_KEY, [movie, ...latest]);
+      if (latest.some((item) => item.id === movie.id)) return true;
+      return write(WATCHLIST_KEY, [movie, ...latest]);
     },
     remove: (id: number) => write(WATCHLIST_KEY, current().filter((movie) => movie.id !== id)),
   };
@@ -96,7 +115,7 @@ export function useReview(movieId: number) {
   const { raw, ready } = useRaw(REVIEWS_KEY);
   const reviews = useMemo(() => parse<Record<string, Review>>(raw, EMPTY_REVIEWS, isReviews), [raw]);
   const saved = reviews[String(movieId)];
-  const review = saved && Number.isInteger(saved.stars) && typeof saved.text === "string" ? saved : null;
+  const review = isReview(saved) ? saved : null;
 
   const current = () => parse<Record<string, Review>>(read(REVIEWS_KEY), EMPTY_REVIEWS, isReviews);
   return {
@@ -107,7 +126,7 @@ export function useReview(movieId: number) {
     remove: () => {
       const next = { ...current() };
       delete next[String(movieId)];
-      write(REVIEWS_KEY, next);
+      return write(REVIEWS_KEY, next);
     },
   };
 }

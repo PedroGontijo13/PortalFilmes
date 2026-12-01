@@ -22,4 +22,6 @@ cp .env.example .env.local   # preencha TMDB_API_KEY com a sua chave v3 do TMDB
 npm run dev
 ```
 
+Sem a chave o projeto compila, mas a home só mostra o aviso de configuração. Em produção, defina `TMDB_API_KEY` nas variáveis de ambiente antes do build.
+
 Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.

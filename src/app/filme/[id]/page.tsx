@@ -12,9 +12,14 @@ type Props = { params: Promise<{ id: string }> };
 
 export const revalidate = 86400;
 
+// No pages are built ahead of time; each film is rendered on first visit and
+// then served from the cache for a day.
+export const generateStaticParams = async () => [];
+
 async function load(params: Props["params"]) {
   const { id } = await params;
-  if (!/^\d{1,9}$/.test(id)) return null;
+  // No leading zeros, so each film has exactly one address.
+  if (!/^[1-9]\d{0,8}$/.test(id)) return null;
   return getMovie(Number(id));
 }
 
@@ -38,6 +43,9 @@ export default async function MoviePage({ params }: Props) {
     movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer" && video.official) ??
     movie.videos?.results.find((video) => video.site === "YouTube" && video.type === "Trailer");
   const brazil = movie["watch/providers"]?.results.BR;
+  const hasProviders = [brazil?.flatrate, brazil?.free, brazil?.ads, brazil?.rent, brazil?.buy].some(
+    (providers) => (providers?.length ?? 0) > 0
+  );
   const certification = movie.release_dates?.results
     .find((entry) => entry.iso_3166_1 === "BR")
     ?.release_dates.find((release) => release.certification)?.certification;
@@ -155,9 +163,11 @@ export default async function MoviePage({ params }: Props) {
           <h2 id="watch-title" className="font-marquee text-3xl uppercase tracking-wide">
             Onde assistir no Brasil
           </h2>
-          {brazil && (brazil.flatrate || brazil.rent || brazil.buy) ? (
+          {brazil && hasProviders ? (
             <div className="mt-5 space-y-4">
               <Providers label="Por assinatura" providers={brazil.flatrate} />
+              <Providers label="De graça" providers={brazil.free} />
+              <Providers label="Com anúncios" providers={brazil.ads} />
               <Providers label="Para alugar" providers={brazil.rent} />
               <Providers label="Para comprar" providers={brazil.buy} />
               {brazil.link && (
