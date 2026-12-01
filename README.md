@@ -2,6 +2,8 @@
 
 Portal de filmes em português que consome a API do [The Movie Database (TMDB)](https://www.themoviedb.org/): o que está em cartaz no Brasil, populares, mais bem avaliados, ficha completa de cada filme e onde assistir.
 
+🔗 **Demo:** https://hyfilms.vercel.app
+
 Nasceu como trabalho da disciplina de **Desenvolvimento de Interfaces Web** (HTML, CSS e JavaScript puro) e foi reescrito em Next.js.
 
 ## Funcionalidades
