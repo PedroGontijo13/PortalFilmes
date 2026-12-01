@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-night font-sans text-white antialiased;
+  }
+
+  :focus-visible {
+    outline: 3px solid #ffc83d;
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* The row of bulbs around a cinema marquee: two interleaved sets that take turns. */
+  .bulbs {
+    position: relative;
+    height: 22px;
+  }
+
+  .bulbs::before,
+  .bulbs::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, #ffc83d 0 4px, rgba(255, 200, 61, 0.35) 5px, transparent 8px);
+    background-size: 44px 22px;
+    background-position: 0 center;
+    animation: chase 1.4s steps(1) infinite;
+  }
+
+  .bulbs::after {
+    background-position: 22px center;
+    animation-delay: -0.7s;
+  }
+
+  @keyframes chase {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0.28; }
+  }
+
+  .btn {
+    @apply inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-md px-5 font-semibold;
+  }
+
+  .btn-bulb {
+    @apply bg-bulb text-letter hover:bg-white;
+  }
+
+  .btn-outline {
+    @apply border border-white/40 text-white hover:border-white hover:bg-white/10;
+  }
+
+  .rail {
+    @apply -mx-5 flex snap-x scroll-px-5 gap-4 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:scroll-px-8 sm:px-8;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(185, 180, 214, 0.5) transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulbs::before,
+  .bulbs::after {
+    animation: none;
+    opacity: 1;
+  }
+}
